@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import torch
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -48,8 +48,8 @@ class WeightedTrainer(Trainer):
         return (loss, outputs) if return_outputs else loss
 
 
-def load(run: LlmRun):
-    tokenizer = AutoTokenizer.from_pretrained(run.base)
+def quantized(base: str, device: int = 0):
+    tokenizer = AutoTokenizer.from_pretrained(base)
     tokenizer.pad_token = tokenizer.pad_token or tokenizer.eos_token
     quant = BitsAndBytesConfig(
         load_in_4bit=True,
@@ -58,9 +58,19 @@ def load(run: LlmRun):
         bnb_4bit_use_double_quant=True,
     )
     model = AutoModelForSequenceClassification.from_pretrained(
-        run.base, num_labels=len(LABELS), quantization_config=quant, device_map={"": 0}, dtype=torch.float16
+        base, num_labels=len(LABELS), quantization_config=quant, device_map={"": device}, dtype=torch.float16
     )
     model.config.pad_token_id = tokenizer.pad_token_id
+    return model, tokenizer
+
+
+def load_trained(base: str, adapter: str, device: int = 0):
+    model, tokenizer = quantized(base, device)
+    return PeftModel.from_pretrained(model, adapter).eval(), tokenizer
+
+
+def load(run: LlmRun):
+    model, tokenizer = quantized(run.base)
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
     lora = LoraConfig(
         task_type="SEQ_CLS",

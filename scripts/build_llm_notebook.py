@@ -49,15 +49,41 @@ with open(f"{SAIDA}/metricas.json", "w") as f:
 model.save_pretrained(f"{SAIDA}/adaptador")
 tokenizer.save_pretrained(f"{SAIDA}/adaptador")
 metricas"""
+SUBMISSION = """from pathlib import Path
+
+import numpy as np
+
+from ntl.blend import geometric_blend
+from ntl.data import load as load_csv
+from ntl.labels import LABELS
+from ntl.llm import load_trained, predict_proba
+from ntl.models import fit
+from ntl.predict import aligned_probabilities
+from ntl.siblings import assign, prompt_groups
+from ntl.submission import write
+
+BASE = "Qwen/Qwen3-4B-Base"
+ADAPTER = str(next(Path("/kaggle/input").glob("**/adapter_config.json")).parent)
+LINEAR = "hash_sgd_pool300"
+WEIGHTS = [0.8, 1.0]
+
+train, test = load_csv("train"), load_csv("test")
+texts = test["text"].tolist()
+linear = aligned_probabilities(fit(LINEAR, train), test["text"])
+model, tokenizer = load_trained(BASE, ADAPTER)
+llm = predict_proba(model, tokenizer, texts)
+labels = assign(geometric_blend([linear, llm], WEIGHTS), prompt_groups(texts))
+submission = write(test["id"], np.array(LABELS)[labels])
+submission["model"].value_counts()"""
 
 
-def notebook(intro: str) -> dict:
+def notebook(intro: str, main: str = MAIN) -> dict:
     cells = [
         cell("markdown", intro),
         cell("code", INSTALL),
         cell("code", SETUP),
         *[module_cell(name) for name in [*MODULES, *LLM_MODULES]],
-        cell("code", MAIN),
+        cell("code", main),
     ]
     return {
         "cells": cells,
@@ -71,8 +97,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Monta o notebook da rodada A no Kaggle a partir de src/ntl")
     parser.add_argument("--saida", type=Path, default=Path("kaggle/llm_rodada_a.ipynb"))
     parser.add_argument("--intro", type=Path, default=Path("kaggle/llm_intro.md"))
+    parser.add_argument("--submissao", action="store_true")
     args = parser.parse_args()
-    content = notebook(args.intro.read_text(encoding="utf-8"))
+    content = notebook(args.intro.read_text(encoding="utf-8"), SUBMISSION if args.submissao else MAIN)
     args.saida.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 

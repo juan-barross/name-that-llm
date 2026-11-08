@@ -15,6 +15,7 @@ MODULES = [
     "blend",
     "validation",
     "submission",
+    "siblings",
 ]
 SETUP = """from pathlib import Path
 
