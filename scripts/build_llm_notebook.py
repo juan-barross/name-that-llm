@@ -20,31 +20,29 @@ from ntl.llm_data import holdout, training_rows
 from ntl.pool import load_pool
 
 SMOKE = False
+FULL = {full}
 POOL_PER_LABEL = 1000
 POOL_WEIGHT = 0.85
 SAIDA = "/kaggle/working"
 
 run = LlmRun(smoke=SMOKE)
-fit, valid = holdout(load_csv("train"))
+labeled = load_csv("train")
+fit, valid = (labeled, labeled.iloc[:0]) if FULL else holdout(labeled)
 pool = load_pool(POOL_PER_LABEL)
 if SMOKE:
-    fit, valid = fit.sample(64, random_state=0), valid.sample(32, random_state=0)
+    fit, valid = fit.sample(64, random_state=0), valid.sample(min(32, len(valid)), random_state=0)
     pool = pool.sample(64, random_state=0)
 rows = training_rows(fit, valid, pool, POOL_WEIGHT)
 
 inicio = time.perf_counter()
 model, tokenizer = load(run)
 model = train(run, model, tokenizer, rows)
-proba = predict_proba(model, tokenizer, valid["text"].tolist(), run.max_length)
-minutos = round((time.perf_counter() - inicio) / 60, 1)
-
-metricas = {
-    "balanced_accuracy": round(balanced_accuracy_score(valid["model"], decode(proba)), 4),
-    "minutos": minutos,
-    "linhas_treino": len(rows),
-    "smoke": SMOKE,
-}
-np.save(f"{SAIDA}/proba_fold0.npy", proba)
+metricas = {"linhas_treino": len(rows), "smoke": SMOKE, "full": FULL}
+if not FULL:
+    proba = predict_proba(model, tokenizer, valid["text"].tolist(), run.max_length)
+    metricas["balanced_accuracy"] = round(balanced_accuracy_score(valid["model"], decode(proba)), 4)
+    np.save(f"{SAIDA}/proba_fold0.npy", proba)
+metricas["minutos"] = round((time.perf_counter() - inicio) / 60, 1)
 with open(f"{SAIDA}/metricas.json", "w") as f:
     json.dump(metricas, f)
 model.save_pretrained(f"{SAIDA}/adaptador")
@@ -67,18 +65,25 @@ BASE = str(next(Path("/kaggle/input").glob("**/qwen3-4b-base/config.json")).pare
 ADAPTER = str(next(Path("/kaggle/input").glob("**/adapter_config.json")).parent)
 LINEAR = "hash_sgd_pool300"
 WEIGHTS = [0.8, 1.0]
+SIBLINGS = False
 
 train, test = load_csv("train"), load_csv("test")
 texts = test["text"].tolist()
 linear = aligned_probabilities(fit(LINEAR, train), test["text"])
 model, tokenizer = load_trained(BASE, ADAPTER)
 llm = predict_proba(model, tokenizer, texts)
-labels = assign(geometric_blend([linear, llm], WEIGHTS), prompt_groups(texts))
+proba = geometric_blend([linear, llm], WEIGHTS)
+labels = assign(proba, prompt_groups(texts)) if SIBLINGS else proba.argmax(axis=1)
+np.save("proba_teste.npy", proba)
 submission = write(test["id"], np.array(LABELS)[labels])
 submission["model"].value_counts()"""
 
 
-def notebook(intro: str, main: str = MAIN) -> dict:
+def training(full: bool) -> str:
+    return MAIN.replace("{full}", repr(full))
+
+
+def notebook(intro: str, main: str = training(False)) -> dict:
     cells = [
         cell("markdown", intro),
         cell("code", OFFLINE_INSTALL if main == SUBMISSION else INSTALL),
@@ -99,8 +104,10 @@ def main() -> None:
     parser.add_argument("--saida", type=Path, default=Path("kaggle/llm_rodada_a.ipynb"))
     parser.add_argument("--intro", type=Path, default=Path("kaggle/llm_intro.md"))
     parser.add_argument("--submissao", action="store_true")
+    parser.add_argument("--completo", action="store_true", help="treina no train inteiro, sem validação")
     args = parser.parse_args()
-    content = notebook(args.intro.read_text(encoding="utf-8"), SUBMISSION if args.submissao else MAIN)
+    main_cell = SUBMISSION if args.submissao else training(args.completo)
+    content = notebook(args.intro.read_text(encoding="utf-8"), main_cell)
     args.saida.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
