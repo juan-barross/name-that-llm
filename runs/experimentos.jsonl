@@ -1,0 +1,10 @@
+{"experimento": "char_logreg", "cv": 0.307, "desvio": 0.0265, "minutos": 3.0}
+{"experimento": "char_word_logreg", "cv": 0.3222, "desvio": 0.0231, "minutos": 3.6}
+{"experimento": "char_word_style_logreg", "cv": 0.3352, "desvio": 0.0344, "minutos": 10.3}
+{"experimento": "char15_word_logreg", "cv": 0.3248, "desvio": 0.0159, "minutos": 14.3}
+{"experimento": "hash_sgd", "cv": 0.3197, "desvio": 0.0217, "minutos": 1.9}
+{"experimento": "hash_sgd_pool300", "cv": 0.366, "desvio": 0.0203, "minutos": 27.9}
+{"experimento": "shape_function_logreg", "cv": 0.3078, "desvio": 0.0051, "minutos": 0.5}
+{"experimento": "char_word_shape_function_logreg", "cv": 0.3415, "desvio": 0.015, "minutos": 2.7}
+{"experimento": "demo_30k", "cv": 0.3452, "desvio": 0.0124, "minutos": 5.2}
+{"experimento": "qwen3_4b_lora", "dobra": 0, "llm": 0.5222, "melhor_linear": 0.3685, "blend": {"hash_sgd_pool300": 0.8, "llm": 1.0}, "blend_dobra": 0.5333}
