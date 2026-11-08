@@ -6,6 +6,7 @@ from build_notebook import MODULES, SETUP, cell, module_cell
 
 LLM_MODULES = ["llm_data", "llm"]
 INSTALL = "!pip install -q -U peft bitsandbytes"
+OFFLINE_INSTALL = '!pip install -q --no-index --no-deps $(find /kaggle/input -path "*wheels/*.whl")'
 MAIN = """import json
 import time
 
@@ -62,7 +63,7 @@ from ntl.predict import aligned_probabilities
 from ntl.siblings import assign, prompt_groups
 from ntl.submission import write
 
-BASE = "Qwen/Qwen3-4B-Base"
+BASE = str(next(Path("/kaggle/input").glob("**/qwen3-4b-base/config.json")).parent)
 ADAPTER = str(next(Path("/kaggle/input").glob("**/adapter_config.json")).parent)
 LINEAR = "hash_sgd_pool300"
 WEIGHTS = [0.8, 1.0]
@@ -80,7 +81,7 @@ submission["model"].value_counts()"""
 def notebook(intro: str, main: str = MAIN) -> dict:
     cells = [
         cell("markdown", intro),
-        cell("code", INSTALL),
+        cell("code", OFFLINE_INSTALL if main == SUBMISSION else INSTALL),
         cell("code", SETUP),
         *[module_cell(name) for name in [*MODULES, *LLM_MODULES]],
         cell("code", main),
