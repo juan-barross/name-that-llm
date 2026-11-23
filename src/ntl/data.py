@@ -4,6 +4,7 @@ import pandas as pd
 
 KAGGLE_DIR = Path("/kaggle/input/competitions/name-that-llm")
 LOCAL_DIR = Path(__file__).resolve().parents[2] / "data"
+SEED = 2027
 
 
 def data_dir() -> Path:

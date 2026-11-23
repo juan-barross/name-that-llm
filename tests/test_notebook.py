@@ -1,5 +1,8 @@
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("build_notebook", ROOT / "scripts" / "build_notebook.py")
@@ -35,7 +38,7 @@ def test_codigo_do_notebook_compila(monkeypatch):
         body = source.split("\n", 1)[1] if source.startswith("%%writefile") else source
         compile(body, "celula", "exec")
     main = "".join(cells[-1]["source"])
-    assert "BLEND = {'char_logreg': 1.0, 'hash_sgd': 0.4}" in main
+    assert 'BLEND = {"char_logreg": 1.0, "hash_sgd": 0.4}' in main
     assert "BALANCE = 0.3" in main
 
 
@@ -65,3 +68,14 @@ def test_notebook_da_rodada_a_leva_os_modulos_do_llm(monkeypatch):
             compile(body, "celula", "exec")
         if source.startswith("%%writefile"):
             assert body.strip()
+
+
+@pytest.mark.parametrize("notebook", sorted((ROOT / "kaggle").glob("*.ipynb")), ids=lambda path: path.stem)
+def test_notebook_versionado_repete_o_pacote(notebook):
+    cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
+    modules = ["".join(c["source"]) for c in cells if c["source"][0].startswith("%%writefile ntl/")]
+
+    assert modules
+    for source in modules:
+        header, body = source.split("\n", 1)
+        assert body == (ROOT / "src" / header.removeprefix("%%writefile ")).read_text(encoding="utf-8")

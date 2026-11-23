@@ -73,6 +73,7 @@ loadModel("modelo")
       result.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
     });
   })
-  .catch(() => {
+  .catch((error) => {
+    console.error(error);
     button.textContent = "Não foi possível carregar o modelo";
   });

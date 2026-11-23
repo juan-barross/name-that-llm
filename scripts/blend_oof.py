@@ -18,7 +18,10 @@ def main() -> None:
     members = [np.load(RUNS / f"oof_{name}.npy") for name in names]
     weights, score = search_weights(members, load("train")["model"].to_numpy())
     chosen = {name: weight for name, weight in zip(names, weights, strict=True) if weight}
-    print(json.dumps({"blend": chosen, "cv": round(score, 4)}, ensure_ascii=False))
+    line = json.dumps({"experimento": "blend_geometrico", "cv": round(score, 4), "blend": chosen})
+    with (RUNS / "experimentos.jsonl").open("a", encoding="utf-8") as log:
+        print(line, file=log)
+    print(line)
 
 
 if __name__ == "__main__":

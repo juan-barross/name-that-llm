@@ -5,14 +5,13 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from ntl.data import LOCAL_DIR
+from ntl.data import LOCAL_DIR, SEED
 
 FILE = "ntl_open_pool.parquet"
 KAGGLE_INPUT = Path("/kaggle/input")
 RISKS = ["flag_gemini37_routing_risk", "flag_near_train_prompt", "flag_train_prompt_regen"]
 COLUMNS = ["text", "model", "n_words", "match_weight", *RISKS]
 WORDS = (36, 274)
-SEED = 2027
 
 
 def pool_path() -> Path:

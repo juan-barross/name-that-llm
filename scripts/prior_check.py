@@ -4,14 +4,13 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import balanced_accuracy_score
 
-from ntl.data import load
+from ntl.data import SEED, load
 from ntl.labels import decode
 from ntl.prior import soft_balance
 
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 WEIGHTS = (0.0, 0.15, 0.3, 0.45, 0.6)
 DRAWS = 200
-SEED = 2027
 
 
 def shifted_sample(labels: np.ndarray, rng: np.random.Generator) -> np.ndarray:

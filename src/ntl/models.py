@@ -4,10 +4,9 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.pipeline import Pipeline
 
+from ntl.data import SEED
 from ntl.features import vectorizer
 from ntl.pool import load_pool
-
-SEED = 2027
 
 
 @dataclass(frozen=True)

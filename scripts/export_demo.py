@@ -5,10 +5,11 @@ import numpy as np
 from scipy.special import softmax
 from sklearn.pipeline import Pipeline
 
-from ntl.data import load
+from ntl.data import SEED, load
 from ntl.features import FUNCTION_WORDS
 from ntl.labels import LABELS
 from ntl.models import fit
+from ntl.predict import aligned_probabilities
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "demo" / "modelo"
@@ -60,8 +61,8 @@ def main() -> None:
     (OUT / "modelo.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
     (OUT / "pesos.bin").write_bytes(codes.tobytes())
 
-    texts = train["text"].sample(PARITY_TEXTS, random_state=2027).tolist()
-    exact = model.predict_proba(texts)[:, [list(model.classes_).index(label) for label in LABELS]]
+    texts = train["text"].sample(PARITY_TEXTS, random_state=SEED).tolist()
+    exact = aligned_probabilities(model, texts)
     quantized = quantized_probabilities(model, texts, codes, scales, intercept)
     PARITY.parent.mkdir(exist_ok=True)
     PARITY.write_text(json.dumps({"textos": texts, "probabilidades": quantized.tolist()}), encoding="utf-8")

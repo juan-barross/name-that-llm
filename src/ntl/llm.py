@@ -15,6 +15,7 @@ from transformers import (
     TrainingArguments,
 )
 
+from ntl.data import SEED
 from ntl.labels import LABELS
 
 TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
@@ -33,7 +34,7 @@ class LlmRun:
     batch: int = 4
     accumulation: int = 4
     warmup: float = 0.03
-    seed: int = 2027
+    seed: int = SEED
     output: str = "/kaggle/working/treino"
     smoke: bool = False
 
@@ -124,7 +125,7 @@ def train(run: LlmRun, model, tokenizer, rows: pd.DataFrame):
 
 
 def predict_proba(
-    model, tokenizer, texts: Sequence[str], max_length: int = 512, batch: int = 16
+    model, tokenizer, texts: Sequence[str], max_length: int = LlmRun.max_length, batch: int = 16
 ) -> np.ndarray:
     model.eval()
     order = np.argsort([len(text) for text in texts])

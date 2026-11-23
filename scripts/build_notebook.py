@@ -53,7 +53,7 @@ def parse_member(text: str) -> tuple[str, float]:
 
 
 def notebook(blend: dict[str, float], balance: float, intro: str) -> dict:
-    main = MAIN.replace("{blend}", repr(blend)).replace("{balance}", repr(balance))
+    main = MAIN.replace("{blend}", json.dumps(blend)).replace("{balance}", repr(balance))
     cells = [
         cell("markdown", intro),
         cell("code", SETUP),
