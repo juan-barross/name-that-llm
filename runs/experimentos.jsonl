@@ -8,3 +8,4 @@
 {"experimento": "char_word_shape_function_logreg", "cv": 0.3415, "desvio": 0.015, "minutos": 2.7}
 {"experimento": "demo_30k", "cv": 0.3452, "desvio": 0.0124, "minutos": 5.2}
 {"experimento": "qwen3_4b_lora", "dobra": 0, "llm": 0.5222, "melhor_linear": 0.3685, "blend": {"hash_sgd_pool300": 0.8, "llm": 1.0}, "blend_dobra": 0.5333}
+{"experimento": "blend_geometrico", "cv": 0.4134, "blend": {"char15_word_logreg": 0.4, "char_word_shape_function_logreg": 0.5, "char_word_style_logreg": 0.1, "hash_sgd_pool300": 1.0}}
